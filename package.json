@@ -1,0 +1,10 @@
+{
+  "name": "web2cli",
+  "version": "2.0.0",
+  "description": "Turn websites into Python CLI tools by driving real browsers with agent-browser",
+  "keywords": ["pi-package", "web2cli", "browser-automation", "cli"],
+  "license": "MIT",
+  "pi": {
+    "skills": ["./"]
+  }
+}

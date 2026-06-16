@@ -1,0 +1,8 @@
+{
+  "version": "1.0.0",
+  "default_session_prefix": "web2cli-",
+  "recordings_dir": "recordings",
+  "auto_snapshot": true,
+  "default_browser": "chromium",
+  "template": "bash"
+}
