@@ -109,6 +109,11 @@ class Browser:
         """Scroll a specific container to its bottom (for infinite scroll)."""
         self.eval(f"var s=document.querySelector('{selector}');if(s)s.scrollTop=s.scrollHeight")
 
+    def scrollintoview(self, selector: str) -> str:
+        """Scroll an element into view (useful before clicking off-screen elements)."""
+        r = self._run("scrollintoview", selector, timeout=10)
+        return r.stdout.strip()
+
     def close(self) -> str:
         r = self._run("close", timeout=10)
         return r.stdout.strip()
