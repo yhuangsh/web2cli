@@ -11,8 +11,8 @@ with agent-browser.
   turn a website into a CLI.
 - `references/patterns.md` — Recipes: QR login, infinite scroll, JS extraction,
   terminal image display, Python CLI structure.
-- `references/web2cli/` — Reference copy of the shared library to copy into
-  each site repo: Browser, find_ref_by_text, display_image.
+- `web2cli/` — The generic browser primitives library (pip-installable):
+  Browser, find_ref_by_text, display_image.
 - [`../xhs/`](../xhs/) — First CLI built with this skill (Xiaohongshu).
   Complete standalone repo with login + search.
 - `llm-wiki/` — Knowledge base documenting architecture and decisions.
@@ -38,8 +38,10 @@ Site-specific logic (feed extraction, form parsing) lives in the CLI itself.
 ## Workflow
 
 1. **Explore**: Open browser `--headed`, take snapshots, understand login/search flow
-2. **Build**: Create a standard Python project, copy `references/web2cli/`, write site CLI
+2. **Build**: Create a standard Python project depending on web2cli, write site CLI
 3. **Test**: `pip install -e .` then run with `--headed` for user verification
+
+See [`../xhs/`](../xhs/) for a complete example.
 
 ## Session Management
 

@@ -34,31 +34,48 @@ pip3 install --break-system-packages click rich
 
 ## Architecture
 
-Each site CLI is a **standard standalone Python project** — a normal repo
-with `pyproject.toml`, a package dir, and the `web2cli` shared library
-copied in. Name it however you'd normally name a Python project. The skill
-provides instructions and patterns; the actual code lives in per-site repos.
+Each site CLI is a **standard standalone Python project**. The skill repo
+(`web2cli/`) provides instructions + a pip-installable library of generic
+browser primitives. Each site CLI depends on it.
 
-A typical layout (using `xhs` as an example — see [`../xhs/`](../xhs/)):
+For **development**, install both repos editable so library edits propagate:
+```bash
+pip3 install -e /path/to/web2cli   # the library
+pip3 install -e /path/to/xhs       # a site CLI
+```
+
+For **distribution**, each site CLI lists `web2cli` as a dependency.
+
+A typical site project layout (see [`../xhs/`](../xhs/) as example):
 
 ```
 xhs/                          # the project repo
-├── pyproject.toml           # Package manifest (click, rich, entry point)
-├── web2cli/                 # Bundled shared library — copied from this skill
-│   └── __init__.py          # Browser, find_ref_by_text, display_image
-└── xhs/                     # The importable package (same name as the project)
-    ├── __init__.py
-    ├── cli.py               # click commands
+├── pyproject.toml           # depends on web2cli + click + rich
+└── xhs/                     # the importable package
+    ├── cli.py               # click commands + site-specific helpers
     └── config.py            # URLs, session name, paths
 ```
 
-This is just a normal flat-layout Python package. The skill doesn't
-prescribe naming — use whatever conventions fit the project.
+The web2cli skill repo itself:
+
+```
+web2cli/                      # this repo
+├── SKILL.md                 # skill instructions
+├── pyproject.toml           # makes web2cli/ pip-installable
+├── web2cli/                 # the generic browser primitives library
+│   └── __init__.py          # Browser, find_ref_by_text, display_image
+├── references/
+│   └── patterns.md          # QR login, scroll, extraction recipes
+└── llm-wiki/                # architecture decisions
+```
+
+This is just a normal Python project. The skill doesn't prescribe naming —
+use whatever conventions fit.
 
 ## The web2cli shared library
 
-A small Python module (~170 lines) of **generic browser primitives only** —
-no site-specific logic. Bundled into each site repo.
+A pip-installable Python package (`pip install -e .`) of **generic browser
+primitives only** — no site-specific logic.
 
 **What belongs in the library:**
 - `Browser` — wraps agent-browser session commands
@@ -133,11 +150,10 @@ Take snapshots to find element refs. Refs are like `@e5`, `@e12`.
 ### Step 2: Create a standard Python project
 
 Create a normal Python project with `pyproject.toml` and a package dir.
-Copy the `web2cli` shared library from `references/web2cli/` into it.
+Depend on `web2cli` (installed from this skill repo).
 
 Look at [`../xhs/`](../xhs/) as a reference example — it's a complete
-standalone project with `pyproject.toml`, the bundled library, and the CLI
-package.
+standalone project with `pyproject.toml` and the CLI package.
 
 ### Step 3: Implement commands
 

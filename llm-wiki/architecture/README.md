@@ -26,18 +26,14 @@ code lives in per-site repos.
            ┌───────────────────┴───────────────────┐
            ▼                                       ▼
 ┌─────────────────────┐              ┌──────────────────────┐
-│  references/        │   copy into  │  <site-repo>/        │
-│  web2cli/ (ref)     │─────────────►│  web2cli/ (bundled)  │
-│  - Browser          │              │  - Browser           │
-│  - display_image    │              │  - display_image     │
-│  - find_ref_by_text │              │  - find_ref_by_text  │
-└─────────────────────┘              │                      │
-                                     │  <site>/             │
-                                     │  - cli.py (click)    │
-                                     │    + site-specific   │
-                                     │      helpers (e.g.   │
-                                     │      collect_feeds)  │
-                                     │  - config.py         │
+│  web2cli/           │  pip install │  <site-repo>/        │
+│  (pip-installable)  │◄─────────────│  depends on web2cli  │
+│  - Browser          │              │                      │
+│  - find_ref_by_text │              │  <site>/             │
+│  - display_image    │              │  - cli.py (click)    │
+│                     │              │    + site-specific   │
+│  (skill repo)       │              │      helpers         │
+└─────────────────────┘              │  - config.py         │
                                      └──────────┬───────────┘
                                                 │ calls via subprocess
                                                 ▼
@@ -65,8 +61,7 @@ None of this fits a declarative step model.
 
 ## The web2cli shared library
 
-`references/web2cli/__init__.py` (also bundled in each site repo) — **generic
-browser primitives only**:
+`web2cli/__init__.py` — **generic browser primitives only**:
 
 - **`Browser`** — wraps agent-browser session commands:
   `open/click/fill/eval_value/snapshot/set_viewport/scroll_container`

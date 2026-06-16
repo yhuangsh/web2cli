@@ -52,8 +52,8 @@ web2cli/                        # This skill (instructions + patterns)
 2. **Python-first.** Site CLIs are real Python packages with `pyproject.toml`,
    not generated scripts. Matches ceair/12306 pattern.
 
-3. **Shared library.** `references/web2cli/` provides generic browser primitives
-   (`Browser`, `find_ref_by_text`, `display_image`) — copied into each site repo.
+3. **Shared library.** `web2cli/` (pip-installable) provides generic browser
+   primitives (`Browser`, `find_ref_by_text`, `display_image`).
    Site-specific logic lives in the CLI.
 
 4. **The extension is gone.** The original TypeScript extension with
