@@ -13,9 +13,12 @@ sources:
 
 ## Design
 
-Each site CLI is a **standalone repo** that bundles the `web2cli` shared
-library. The skill provides instructions + a reference copy; the actual
-code lives in per-site repos.
+**web2cli is a skill, not an installable library.** The skill repo contains
+`web2cli/` — a directory of generic browser primitives that gets **copied**
+into each site CLI project. Users are free to modify their copy.
+
+Each site CLI is a **standard standalone Python project** with the copied
+`web2cli/` directory alongside the site package.
 
 ```
 ┌─────────────────────────────────────────────────────────┐
@@ -26,14 +29,18 @@ code lives in per-site repos.
            ┌───────────────────┴───────────────────┐
            ▼                                       ▼
 ┌─────────────────────┐              ┌──────────────────────┐
-│  web2cli/           │  pip install │  <site-repo>/        │
-│  (pip-installable)  │◄─────────────│  depends on web2cli  │
-│  - Browser          │              │                      │
-│  - find_ref_by_text │              │  <site>/             │
-│  - display_image    │              │  - cli.py (click)    │
-│                     │              │    + site-specific   │
-│  (skill repo)       │              │      helpers         │
-└─────────────────────┘              │  - config.py         │
+│  web2cli/           │   copy into  │  <site-repo>/        │
+│  (skill library)    │─────────────►│  web2cli/ (copied)   │
+│  - Browser          │              │  - Browser           │
+│  - find_ref_by_text │              │  - find_ref_by_text  │
+│  - display_image    │              │  - display_image     │
+│                     │              │  (user may modify)   │
+│  (skill repo)       │              │                      │
+└─────────────────────┘              │  <site>/             │
+                                     │  - cli.py (click)    │
+                                     │    + site-specific   │
+                                     │      helpers         │
+                                     │  - config.py         │
                                      └──────────┬───────────┘
                                                 │ calls via subprocess
                                                 ▼
@@ -41,6 +48,11 @@ code lives in per-site repos.
                                     │  agent-browser CLI   │
                                     └──────────────────────┘
 ```
+
+**Dev setup for skill authors:** while developing the skill alongside a
+site CLI, replace the copied `web2cli/` with a symlink to
+`../web2cli/web2cli` so edits propagate live. This is gitignored in the
+site repo.
 
 ## Why Python-first (not record-and-generate)
 
@@ -61,7 +73,8 @@ None of this fits a declarative step model.
 
 ## The web2cli shared library
 
-`web2cli/__init__.py` — **generic browser primitives only**:
+`web2cli/__init__.py` (copied into each site project) — **generic browser
+primitives only**:
 
 - **`Browser`** — wraps agent-browser session commands:
   `open/click/fill/eval_value/snapshot/set_viewport/scroll_container`

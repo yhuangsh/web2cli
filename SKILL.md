@@ -34,23 +34,20 @@ pip3 install --break-system-packages click rich
 
 ## Architecture
 
-Each site CLI is a **standard standalone Python project**. The skill repo
-(`web2cli/`) provides instructions + a pip-installable library of generic
-browser primitives. Each site CLI depends on it.
+**web2cli is a skill**, not an installable library. The skill repo contains
+`web2cli/` — a directory of generic browser primitives that gets **copied**
+into each site CLI project (just like any skill-provided helper code).
 
-For **development**, install both repos editable so library edits propagate:
-```bash
-pip3 install -e /path/to/web2cli   # the library
-pip3 install -e /path/to/xhs       # a site CLI
-```
-
-For **distribution**, each site CLI lists `web2cli` as a dependency.
+Each site CLI is a **standard standalone Python project**. The web2cli
+library dir lives inside it as a sibling of the site package.
 
 A typical site project layout (see [`../xhs/`](../xhs/) as example):
 
 ```
 xhs/                          # the project repo
-├── pyproject.toml           # depends on web2cli + click + rich
+├── pyproject.toml           # click + rich deps, entry point
+├── web2cli/                 # copied from the web2cli skill
+│   └── __init__.py          # Browser, find_ref_by_text, display_image
 └── xhs/                     # the importable package
     ├── cli.py               # click commands + site-specific helpers
     └── config.py            # URLs, session name, paths
@@ -59,23 +56,35 @@ xhs/                          # the project repo
 The web2cli skill repo itself:
 
 ```
-web2cli/                      # this repo
+web2cli/                      # this repo (a normal skill)
 ├── SKILL.md                 # skill instructions
-├── pyproject.toml           # makes web2cli/ pip-installable
-├── web2cli/                 # the generic browser primitives library
+├── web2cli/                 # the library users copy into their project
 │   └── __init__.py          # Browser, find_ref_by_text, display_image
 ├── references/
 │   └── patterns.md          # QR login, scroll, extraction recipes
 └── llm-wiki/                # architecture decisions
 ```
 
+The user is free to modify their copied `web2cli/` — it's their code now.
 This is just a normal Python project. The skill doesn't prescribe naming —
 use whatever conventions fit.
 
+### Dev setup for skill authors
+
+While developing the web2cli skill alongside a site CLI (e.g. xhs), use a
+**symlink** instead of a copy so edits propagate live:
+
+```bash
+cd /path/to/xhs
+ln -s ../web2cli/web2cli web2cli   # gitignored in xhs
+```
+
+This is a dev convenience documented in the site project's AGENTS.md.
+
 ## The web2cli shared library
 
-A pip-installable Python package (`pip install -e .`) of **generic browser
-primitives only** — no site-specific logic.
+A directory of **generic browser primitives only** — no site-specific logic.
+Copied into each site project (like any skill-provided helper code).
 
 **What belongs in the library:**
 - `Browser` — wraps agent-browser session commands
@@ -86,6 +95,8 @@ primitives only** — no site-specific logic.
 **What does NOT belong in the library:** anything site-specific —
 selectors, extraction logic, scroll loops, filter rules. That lives in
 the site CLI, composed from the primitives.
+
+Users are free to modify their copied `web2cli/` — it's their code.
 
 ```python
 from web2cli import Browser, display_image, find_ref_by_text
@@ -150,10 +161,12 @@ Take snapshots to find element refs. Refs are like `@e5`, `@e12`.
 ### Step 2: Create a standard Python project
 
 Create a normal Python project with `pyproject.toml` and a package dir.
-Depend on `web2cli` (installed from this skill repo).
+Copy the `web2cli/` directory from this skill into it (as a sibling of
+your package). The user is free to modify their copy.
 
 Look at [`../xhs/`](../xhs/) as a reference example — it's a complete
-standalone project with `pyproject.toml` and the CLI package.
+standalone project with `pyproject.toml`, the copied library, and the CLI
+package.
 
 ### Step 3: Implement commands
 
@@ -167,10 +180,10 @@ Common patterns (see [references/](references/) for details):
 ### Step 4: Install and test
 
 ```bash
-cd <site-repo> && pip3 install --break-system-packages -e .
-<site-command> --help
-<site-command> login          # authenticate
-<site-command> search "..."   # use it
+cd <project> && pip3 install --break-system-packages -e .
+<command> --help
+<command> login          # authenticate
+<command> search "..."   # use it
 ```
 
 Always test with `--headed` first so the user can verify browser behavior.
