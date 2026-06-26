@@ -63,18 +63,29 @@ class Browser:
             self._time.sleep(wait_ms / 1000.0)
         self._last_action_time = self._time.monotonic()
 
-    def _run(self, *args: str, timeout: int = 30) -> subprocess.CompletedProcess:
+    def _run(self, *args: str, timeout: int = 30, retries: int = 1) -> subprocess.CompletedProcess:
         cmd = ["agent-browser", "--session", self.session, *args]
-        r = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
-        # Surface agent-browser's 'option ignored' warnings to stderr instead of
-        # discarding them. Without this, '--headed ignored' / '--user-agent
-        # ignored' / '--args ignored' on an already-running daemon are silent,
-        # and callers believe their flag took effect when it didn't.
-        if r.stderr:
-            import sys as _sys
-            _sys.stderr.write(r.stderr)
-            _sys.stderr.flush()
-        return r
+        last_exc = None
+        for attempt in range(retries + 1):
+            try:
+                r = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+                # Surface agent-browser's 'option ignored' warnings to stderr instead of
+                # discarding them. Without this, '--headed ignored' / '--user-agent
+                # ignored' / '--args ignored' on an already-running daemon are silent,
+                # and callers believe their flag took effect when it didn't.
+                if r.stderr:
+                    import sys as _sys
+                    _sys.stderr.write(r.stderr)
+                    _sys.stderr.flush()
+                return r
+            except subprocess.TimeoutExpired as e:
+                last_exc = e
+                if attempt < retries:
+                    import time as _t
+                    _t.sleep(2)  # brief backoff before retry
+                    continue
+                raise
+        raise last_exc  # unreachable, but satisfies type checkers
 
     def _session_exists(self) -> bool:
         """Return True if agent-browser currently has a live browser for this session.
@@ -106,7 +117,7 @@ class Browser:
         # or trigger an unwanted relaunch that loses the original headedness /
         # disguise config. Launch flags belong only at session creation.
         if self._session_exists():
-            r = self._run("open", url, timeout=30)
+            r = self._run("open", url, timeout=60, retries=2)
             return r.stdout.strip()
         args: list[str] = ["open", url]
         if headed:
@@ -123,12 +134,12 @@ class Browser:
             # Hides navigator.webdriver (verified: webdriver true -> false).
             chrome_flags.append("--disable-blink-features=AutomationControlled")
         args.extend(["--args", ",".join(chrome_flags)])
-        r = self._run(*args, timeout=30)
+        r = self._run(*args, timeout=60, retries=2)
         return r.stdout.strip()
 
     def goto(self, url: str) -> str:
         self._gate()
-        r = self._run("open", url, timeout=20)
+        r = self._run("open", url, timeout=60, retries=2)
         return r.stdout.strip()
 
     def click(self, selector: str) -> str:
